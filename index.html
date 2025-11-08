@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartRoute AI - Dynamic Traffic & Route Optimization</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #1c1c1c, #2e2e2e);
+      color: white;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #00bcd4;
+      padding: 15px 0;
+      font-size: 1.8rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    main {
+      margin: 40px auto;
+      width: 90%;
+      max-width: 700px;
+      background: #1f1f1f;
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.4);
+    }
+    section {
+      margin-bottom: 40px;
+      background: #292929;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: inset 0 0 8px rgba(255,255,255,0.05);
+    }
+    h2 {
+      color: #00e5ff;
+      margin-bottom: 15px;
+    }
+    input {
+      width: 80%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-size: 1rem;
+    }
+    button {
+      background-color: #00bcd4;
+      color: white;
+      border: none;
+      padding: 10px 25px;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background-color: #0097a7;
+      transform: scale(1.05);
+    }
+    .result {
+      margin-top: 15px;
+      padding: 10px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      font-size: 1.1rem;
+      line-height: 1.5;
+    }
+    footer {
+      margin-top: 50px;
+      padding: 10px;
+      font-size: 0.9rem;
+      color: #aaa;
+    }
+  </style>
+</head>
+
+<body>
+  <header>🚗 SmartRoute AI</header>
+  <main>
+    <h3>Dynamic Traffic Prediction & Route Optimization</h3>
+
+    <!-- 🔹 Traffic Prediction Section -->
+    <section>
+      <h2>🔹 Predict Traffic Volume</h2>
+      <input id="junction" type="number" placeholder="Enter Junction (e.g. 1)" />
+      <br />
+      <input id="datetime" type="datetime-local" />
+      <br />
+      <button onclick="predictTraffic()">Predict Traffic</button>
+      <div id="trafficResult" class="result"></div>
+    </section>
+
+    <!-- 🔹 Route Optimization Section -->
+    <section>
+      <h2>🔹 Find Optimal Route</h2>
+      <p>From: [12.9716, 77.5946]</p>
+      <p>To: [12.9352, 77.6245]</p>
+      <button onclick="findRoute()">Find Route</button>
+      <div id="routeResult" class="result"></div>
+    </section>
+  </main>
+
+  <footer>
+    © 2025 SmartRoute AI | Developed using FastAPI & Machine Learning 🚀
+  </footer>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000";
+
+    // 🔸 Predict Traffic Volume
+    async function predictTraffic() {
+      const junction = document.getElementById("junction").value;
+      const datetimeInput = document.getElementById("datetime").value;
+      const resultDiv = document.getElementById("trafficResult");
+      resultDiv.innerHTML = "⏳ Predicting...";
+
+      if (!junction || !datetimeInput) {
+        resultDiv.innerHTML = "⚠️ Please enter both Junction and DateTime.";
+        return;
+      }
+
+      const datetime = datetimeInput.replace("T", " "); // convert format
+
+      try {
+        const response = await fetch(`${API_URL}/predict_traffic`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ junction: parseInt(junction), datetime }),
+        });
+
+        const data = await response.json();
+
+        if (data.predicted_vehicles) {
+          resultDiv.innerHTML = `🚦 Predicted Vehicles: <b>${data.predicted_vehicles}</b><br>${data.status}`;
+        } else {
+          resultDiv.innerHTML = `⚠️ Error: ${data.error || "Invalid response"}`;
+        }
+      } catch (err) {
+        resultDiv.innerHTML = "❌ Backend connection failed.";
+      }
+    }
+
+    // 🔸 Find Optimal Route
+    async function findRoute() {
+      const source = [12.9716, 77.5946];
+      const target = [12.9352, 77.6245];
+      const resultDiv = document.getElementById("routeResult");
+      resultDiv.innerHTML = "⏳ Finding best route...";
+
+      try {
+        const response = await fetch(`${API_URL}/route`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ source, target }),
+        });
+
+        const data = await response.json();
+
+        if (data.estimated_distance_km && data.estimated_time_min) {
+          resultDiv.innerHTML = `
+            🛣️ Distance: <b>${data.estimated_distance_km}</b> km<br>
+            ⏱️ ETA: <b>${data.estimated_time_min}</b> min<br>
+            ✅ ${data.status}
+          `;
+        } else {
+          resultDiv.innerHTML = "⚠️ Error: Invalid response from server.";
+        }
+      } catch (err) {
+        resultDiv.innerHTML = "❌ Backend connection failed.";
+      }
+    }
+  </script>
+</body>
+</html>
